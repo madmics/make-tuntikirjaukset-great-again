@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Work Time Calculator
 // @namespace    http://tampermonkey.net/
-// @version      1.1
+// @version      1.2
 // @description  Calculate work time in Ultima
 // @match        https://adminet.admicom.fi/*
 // @run-at       document-idle
@@ -11,7 +11,7 @@
 (function () {
   'use strict';
 
-  const fullWorkTime = 7.5; // hours   
+  const fullWorkTime = 7.5; // hours
 
   // Convert HH:MM to minutes
   function timeToMinutes(timeStr) {
@@ -85,6 +85,24 @@
 
       if (timeRangeElement && timeRangeElement.textContent.includes('Kesken')) {
         ongoingTimeEntry = timeEntry;
+      }
+
+      // Indicate if lunch break is included in the time range
+      if (timeRangeText !== null && workedHoursText.length) {
+        const [startTime, endTime] = timeRangeText[0].split('-');
+        const totalMinutes = timeToMinutes(endTime) - timeToMinutes(startTime);
+        const workedMinutes = parseFloat(workedHoursText) * 60;
+        const timeDifferenceMinutes = totalMinutes - workedMinutes;
+
+        // If worked time is over 5 minutes less than total time range, 
+        // then lunch break is deducted from the workedHours
+        if (timeDifferenceMinutes > 5) {
+          const lunchIcon = document.createElement('span');
+          lunchIcon.innerHTML = ' 🍽️';
+          lunchIcon.title = timeDifferenceMinutes + ' minute lunch break deducted';
+          lunchIcon.style.fontSize = '1.2em';
+          workedHoursElement.appendChild(lunchIcon);
+        }
       }
     }
 

@@ -34,76 +34,78 @@
       return;
     }
 
-    let timeEntries = null;
     let currentDayRow = null;
 
     // Find the collapsible that contains current date in it in 11.04.2025 format
     const today = new Date();
     const todayStr = `${String(today.getDate()).padStart(2, '0')}.${String(today.getMonth() + 1).padStart(2, '0')}.${today.getFullYear()}`;
     console.log("Today's date:", todayStr);
+
+    let workedHours = 0;
+    let ongoingTimeEntry = null;
+
     for (let collapsible of collapsibles) {
       const headerText = collapsible.querySelector('.ui-collapsible-heading-toggle').textContent.trim();
 
-      if (headerText.includes(todayStr)) {
+      const thisCollabsibleIsToday = headerText.includes(todayStr);
+      if (thisCollabsibleIsToday) {
         currentDayRow = collapsible;
-        timeEntries = collapsible.querySelectorAll('[data-role="listview"] li');
-        break;
       }
-    }
 
-    if (!timeEntries) {
-      console.log("No timeEntries found.");
-      return;
+      const timeEntries = collapsible.querySelectorAll('[data-role="listview"] li');
+      if (!timeEntries || timeEntries.length === 0) {
+        console.log("No timeEntries found in collapsible:", headerText);
+        continue;
+      }
+
+      console.log(headerText + ": timeEntries.length=", timeEntries.length);
+
+      // Iterate through the timestamp rows
+      for (let timeEntry of timeEntries) {
+        console.log("Row:");
+
+        // Extract time range using more specific selectors
+        const timeRangeElement = timeEntry.querySelector('.ui-li-aside');
+        const timeRangeText = timeRangeElement ? timeRangeElement.innerHTML.match(/\d{2}:\d{2}-\d{2}:\d{2}/) : "";
+        const workedHoursElement = timeRangeElement ? timeRangeElement.querySelector('span.normal') : null;
+        const workedHoursText = workedHoursElement ? workedHoursElement.textContent : "";
+
+        console.log("  timeRange:", timeRangeText);
+        console.log("  workedHours:", workedHoursText);
+
+        if (thisCollabsibleIsToday) {
+          console.log("  Current day row found, processing time entry...");
+          if (timeRangeText !== null && workedHoursText.length) {
+            workedHours += parseFloat(workedHoursText);
+          }
+          if (timeRangeElement && timeRangeElement.textContent.includes('Kesken')) {
+            ongoingTimeEntry = timeEntry;
+          }
+        }
+
+        // Indicate if lunch break is included in the time range
+        if (timeRangeText !== null && workedHoursText.length) {
+          const [startTime, endTime] = timeRangeText[0].split('-');
+          const totalMinutes = timeToMinutes(endTime) - timeToMinutes(startTime);
+          const workedMinutes = parseFloat(workedHoursText) * 60;
+          const timeDifferenceMinutes = totalMinutes - workedMinutes;
+
+          // If worked time is over 5 minutes less than total time range, 
+          // then lunch break is deducted from the workedHours
+          if (timeDifferenceMinutes > 5) {
+            const lunchIcon = document.createElement('span');
+            lunchIcon.innerHTML = ' 🍽️';
+            lunchIcon.title = timeDifferenceMinutes.toFixed(0) + ' minute lunch break deducted';
+            lunchIcon.style.fontSize = '1.2em';
+            workedHoursElement.appendChild(lunchIcon);
+          }
+        }
+      }
     }
 
     if (!currentDayRow) {
       console.log("No currentDayRow found.");
       return;
-    }
-
-    console.log("timeEntries found:", timeEntries.length);
-
-    let workedHours = 0;
-    let ongoingTimeEntry = null;
-
-    // Iterate through the timestamp rows
-    for (let timeEntry of timeEntries) {
-      console.log("Row:");
-
-      // Extract time range using more specific selectors
-      const timeRangeElement = timeEntry.querySelector('.ui-li-aside');
-      const timeRangeText = timeRangeElement ? timeRangeElement.innerHTML.match(/\d{2}:\d{2}-\d{2}:\d{2}/) : "";
-      const workedHoursElement = timeRangeElement ? timeRangeElement.querySelector('span.normal') : null;
-      const workedHoursText = workedHoursElement ? workedHoursElement.textContent : "";
-
-      console.log("  timeRange:", timeRangeText);
-      console.log("  workedHours:", workedHoursText);
-
-      if (timeRangeText !== null && workedHoursText.length) {
-        workedHours += parseFloat(workedHoursText);
-      }
-
-      if (timeRangeElement && timeRangeElement.textContent.includes('Kesken')) {
-        ongoingTimeEntry = timeEntry;
-      }
-
-      // Indicate if lunch break is included in the time range
-      if (timeRangeText !== null && workedHoursText.length) {
-        const [startTime, endTime] = timeRangeText[0].split('-');
-        const totalMinutes = timeToMinutes(endTime) - timeToMinutes(startTime);
-        const workedMinutes = parseFloat(workedHoursText) * 60;
-        const timeDifferenceMinutes = totalMinutes - workedMinutes;
-
-        // If worked time is over 5 minutes less than total time range, 
-        // then lunch break is deducted from the workedHours
-        if (timeDifferenceMinutes > 5) {
-          const lunchIcon = document.createElement('span');
-          lunchIcon.innerHTML = ' 🍽️';
-          lunchIcon.title = timeDifferenceMinutes + ' minute lunch break deducted';
-          lunchIcon.style.fontSize = '1.2em';
-          workedHoursElement.appendChild(lunchIcon);
-        }
-      }
     }
 
     // Find start time from last timestamp row

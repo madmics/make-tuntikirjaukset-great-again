@@ -11,7 +11,7 @@
 (function () {
   'use strict';
 
-  const fullWorkTime = 7.5; // hours
+  const fullWorkTime = 8; // hours
 
   // Convert HH:MM to minutes
   function timeToMinutes(timeStr) {

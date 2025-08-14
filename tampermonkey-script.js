@@ -12,6 +12,7 @@
   'use strict';
 
   const fullWorkTime = 8; // hours
+  const fullWorkTimeIncludesLunchBreak = true;
 
   // Convert HH:MM to minutes
   function timeToMinutes(timeStr) {
@@ -43,6 +44,7 @@
 
     let workedHours = 0;
     let ongoingTimeEntry = null;
+    let lunchBreakMinutesDeductedToday = 0;
 
     for (let collapsible of collapsibles) {
       const headerText = collapsible.querySelector('.ui-collapsible-heading-toggle').textContent.trim();
@@ -98,6 +100,10 @@
             lunchIcon.title = timeDifferenceMinutes.toFixed(0) + ' minute lunch break deducted';
             lunchIcon.style.fontSize = '1.2em';
             workedHoursElement.appendChild(lunchIcon);
+
+            if (thisCollabsibleIsToday) {
+              lunchBreakMinutesDeductedToday = timeDifferenceMinutes;
+            }
           }
         }
       }
@@ -138,6 +144,12 @@
       return;
     }
 
+    let fullWorkTimeWithoutLunchBreak = fullWorkTime;
+    if (fullWorkTimeIncludesLunchBreak && lunchBreakMinutesDeductedToday > 0) {
+      fullWorkTimeWithoutLunchBreak -= (lunchBreakMinutesDeductedToday.toFixed(0) / 60).toFixed(2);
+      console.log("fullWorkTimeWithoutLunchBreak = ", fullWorkTimeWithoutLunchBreak);
+    }
+
     // Find kertymä
     const accumulatedHoursElement = document.querySelector('.ui-body p');
     if (!accumulatedHoursElement) {
@@ -153,13 +165,13 @@
     console.log("Accumulated hours raw:", accumulatedHoursRaw);
     const accumulatedHours =
       workedHours ?
-        (fullWorkTime + accumulatedHoursRaw - workedHours).toFixed(2)
+        (fullWorkTimeWithoutLunchBreak + accumulatedHoursRaw - workedHours).toFixed(2)
         :
         accumulatedHoursRaw;
     console.log("Accumulated hours:", accumulatedHours);
 
     // Calculate how many more minutes needed to reach full work time
-    const neededMinutes = fullWorkTime * 60 - (workedHours * 60);
+    const neededMinutes = fullWorkTimeWithoutLunchBreak * 60 - (workedHours * 60);
     const neededMinutesWithAccumulatedHours = neededMinutes - (accumulatedHours * 60);
     console.log("Needed minutes:", neededMinutes);
     console.log("Needed minutes with accumulated hours:", neededMinutesWithAccumulatedHours);

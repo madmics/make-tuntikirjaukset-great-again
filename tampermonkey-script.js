@@ -196,6 +196,8 @@
     }
     if (neededMinutesWithAccumulatedHours > 0) {
       resultText += ` (${workDoneAtTimeWithAccumulatedHours})`;
+    } else if (neededMinutesWithAccumulatedHours < 0) {
+      resultText += ' (done)';
     }
     resultDiv.textContent = resultText;
 

@@ -102,7 +102,7 @@
             workedHoursElement.appendChild(lunchIcon);
 
             if (thisCollabsibleIsToday) {
-              lunchBreakMinutesDeductedToday = timeDifferenceMinutes;
+              lunchBreakMinutesDeductedToday += timeDifferenceMinutes;
             }
           }
         }
